@@ -24,14 +24,8 @@
             <div class="modal-body">
                 <form action="{{ url_for('sensores') }}" method="post">
 
-                    <label>Setor</label>
-                    <select class="form-control mb-3" name="form_id_setor" required>
-                        <option value="">Selecione um setor</option>
-
-                        {% for setor in setores %}
-                        <option value="{{ setor.id_setor }}">{{ setor.nome }}</option>
-                        {% endfor %}
-                    </select>
+                    <label>Nome do setor</label>
+                    <input class="form-control mb-3" name="form_nome_sensor" required>
 
                     <button class="btn btn-success">Cadastrar sensor</button>
 

@@ -1,17 +1,48 @@
-from flask import Flask, render_template, url_for, flash, request, redirect, session
+from flask import Flask, render_template, url_for, flash, request, redirect, session, g
 from functools import wraps
 import requests
-from routes import (login_usuario, get_galpoes, get_bloco, get_setor, get_insumo, get_sensor, get_leitura, get_alertas, post_galpao, put_galpao, post_bloco, post_setor, post_insumo, post_sensor, cadastrar_usuario)
-
+import jwt
+#from routes import (login_usuario, get_galpoes, get_bloco, get_setor, get_insumo, get_sensor, get_leitura,
+#                    get_alertas, post_galpao, put_galpao, post_bloco, post_setor, post_insumo, post_sensor, cadastrar_usuario)
+from rotas import api_get, api_post, get_headers
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "leite_gato"
+app.config["SECRET_KEY"] = "leite_ia"
+
+
+@app.before_request
+def carregar_usuario_logado():
+    """
+        Executa antes de cada requisição.
+        Pega o token da sessão, decodifica a payload e salva no objeto 'g' do Flask.
+        """
+    token = session.get('access_token')
+    if token:
+        try:
+            # Decodifica as Claims do token sem precisar da chave secreta
+            # (pois o token já foi validado pela API, aqui queremos só ler o payload)
+            payload = jwt.decode(token, options={"verify_signature": False})
+            g.current_user= {
+                "email": payload.get("email"),
+                "nome": payload.get("nome"),
+                "id": payload.get("sub")
+            }
+        except Exception as e:
+            print(f"Erro ao decodificar token: {e}")
+            g.current_user = None
+    else:
+        g.current_user = None
+
+@app.context_processor
+def injetar_current_user():
+    print("log: injetar_current_user:", g.current_user)
+    return dict(current_user=g.current_user)
 
 
 def login_required(f):
     @wraps(f)
     def verificar_login(*args, **kwargs):
-        if "usuario_logado" not in session:
-            flash("Faça login para acessar.", "warning")
+        if not session.get('access_token'):
+            flash("Faça loginn  para acessar.", "warning")
             return redirect(url_for("login"))
 
         return f(*args, **kwargs)
@@ -40,7 +71,8 @@ def carregar_dados():
 
 
 def verificar_cadastro(resultado):
-    dados, status = resultado
+    status = resultado.status_code
+    dados = resultado.json()
     if status in [200, 201]:
         flash(dados.get("msg", "Cadastro realizado!"), "success")
         return True
@@ -67,7 +99,7 @@ def home():
 
     return render_template("home.html")
 
-
+"""
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "GET":
@@ -81,9 +113,16 @@ def login():
         return render_template("login.html")
 
     try:
-        dados, status = login_usuario(email, senha)
+        rota_login = "/api/login"
+        payload = {
+            "email": email,
+            "senha": senha
+        }
+        resposta = api_post(rota_login, payload) #login_usuario(email, senha)
 
-        if status == 200:
+
+
+        if resposta.status_code == 200:
             session["usuario_logado"] = dados.get("usuario", {})
             session["token"] = dados.get("access_token")
 
@@ -96,6 +135,52 @@ def login():
         flash("Erro ao conectar com a API.", "danger")
 
     return render_template("login.html")
+
+"""
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """Tela de Login da Aplicação Web."""
+    if request.method == 'GET':
+        return render_template('login.html')
+
+    # Pega os dados do formulário HTML
+    email = request.form.get('form_email')
+    password = request.form.get('form_senha')
+
+    # 1. Faz a chamada POST para a nossa API RESTful
+    rota = f"/api/login"
+    payload = {
+        "email": email,
+        "senha": password}
+
+    try:
+        response = api_post(rota, payload)
+        if response is None:
+            flash("O servidor está demorando para responder. Tente novamente mais tarde.", "danger")
+            return render_template('login.html')
+        data = response.json()
+        if response.status_code == 200:
+            # 2. SEGURANÇA EXTREMA: Guarda o token na sessão criptografada do Flask Web
+            # A sessão do Flask gera um cookie HttpOnly automaticamente no navegador.
+            session['access_token'] = data.get('access_token')
+            return redirect(url_for('dashboard'))
+
+        msg = data.get('msg','Credenciais inválidas.')
+        flash(msg, "danger")
+        return render_template('login.html')
+
+    except requests.exceptions.RequestException as e:
+        flash("Erro ao conectar a API.", "danger")
+        print('log: login_erro:', e)
+        return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    """Remove o token da sessão do usuário e desloga."""
+    session.clear()
+    return redirect(url_for('login'))
+
+
 
 
 @app.route("/cadastrar", methods=["GET", "POST"])
@@ -122,62 +207,89 @@ def cadastrar():
     return render_template("cadastro.html")
 
 
-@app.route("/logout")
-def logout():
-    session.clear()
-    return redirect(url_for("home"))
-
-
 @app.route("/dashboard")
 @login_required
 def dashboard():
     try:
-        dados = carregar_dados()
+        print('uhj')
 
-        return render_template("dashboard.html", usuario=session["usuario_logado"], total_galpoes=len(dados["galpoes"]), total_blocos=len(dados["blocos"]), total_setores=len(dados["setores"]), total_insumos=len(dados["insumos"]), total_sensores=len(dados["sensores"]), total_alertas=len(dados["alertas"]), total_leituras=len(dados["leituras"]), **dados)
+        rota_galpoes = f"/todos_galpoes"
+        rota_blocos = f"/todos_blocos"
+        rota_setores = f"/todos_setores"
+        rota_insumos = f"/todos_insumos"
+        rota_sensores = f"/todos_sensores"
 
-    except requests.exceptions.RequestException:
+
+        dados_galpoes = api_get(rota_galpoes).json()
+        dados_blocos = api_get(rota_blocos).json()
+        dados_setores = api_get(rota_setores).json()
+        dados_insumos = api_get(rota_insumos).json()
+        dados_sensores  = api_get(rota_sensores).json()
+
+        #dados = carregar_dados()
+
+
+        return render_template("dashboard.html",
+
+                               total_galpoes=len(dados_galpoes['Galpoes']),
+                               total_blocos=len(dados_blocos['Blocos']),
+                               total_setores=len(dados_setores['Setores']),
+                               total_insumos=len(dados_insumos['Insumos']),
+                               )
+
+    except requests.exceptions.RequestException as e:
         flash("Não foi possível atualizar os dados.", "danger")
-        dados = dados_vazios()
+        print(e)
+        #dados = dados_vazios()
 
         return render_template(
             "dashboard.html",
-            usuario=session["usuario_logado"],
+            #usuario=session["usuario_logado"],
             total_galpoes=0,
             total_blocos=0,
             total_setores=0,
             total_insumos=0,
             total_sensores=0,
             total_alertas=0,
-            total_leituras=0,
-            **dados
+            total_leituras=0
         )
 
 
 @app.route("/galpoes", methods=["GET", "POST"])
 @login_required
 def galpoes():
-    try:
+
         if request.method == "POST":
+            try:
+                nome = request.form.get("form_nome"),
+                descricao = request.form.get("form_descricao"),
+                status = request.form.get("form_status")
 
-            id_editar = request.form.get("form_id_galpao_editar")
+                rota_galpoes = f"/api/cadastrar_galpoes"
+                payload ={
+                    "nome": nome,
+                    "descricao": descricao,
+                    "status": status
+                }
 
-            if id_editar:
-                resultado = put_galpao(
-                    id_editar,
-                    request.form.get("form_status")
-                )
-            else:
-                resultado = post_galpao(
-                    request.form.get("form_nome"),
-                    request.form.get("form_descricao"),
-                    request.form.get("form_status")
-                )
+                id_editar = request.form.get("form_id_galpao_editar")
 
-            if verificar_cadastro(resultado):
-                return redirect(url_for("galpoes"))
+                if id_editar:
+                    resultado = put_galpao(
 
-        dados = carregar_dados()
+                        id_editar,
+                        request.form.get("form_status")
+                    )
+                else:
+                    resultado = api_post(rota_galpoes,payload)
+
+                if verificar_cadastro(resultado):
+                    return redirect(url_for("galpoes"))
+
+            except requests.exceptions.RequestException:
+                flash("Erro ao carregar galpões.", "danger")
+        """
+        #dados = carregar_dados()
 
         for galpao in dados["galpoes"]:
             galpao["quantidade_blocos"] = sum(
@@ -185,16 +297,20 @@ def galpoes():
                 if str(bloco.get("id_galpao")) == str(galpao.get("id"))
             )
 
-        total_blocos = len(dados["blocos"])
-
+        
+        """
+        rota_galpoes = f"/todos_galpoes"
+        rota_blocos = f"/todos_blocos"
+        dados_galpoes = api_get(rota_galpoes).json()
+        dados_blocos = api_get(rota_blocos).json()
+        total_blocos = len(dados_blocos['Blocos'])
         return render_template(
             "galpoes.html",
             total_blocos=total_blocos,
-            **dados
+            galpoes=dados_galpoes['Galpoes']
         )
 
-    except requests.exceptions.RequestException:
-        flash("Erro ao carregar galpões.", "danger")
+
 
         return render_template(
             "galpoes.html",
@@ -202,25 +318,42 @@ def galpoes():
             **dados_vazios()
         )
 
-
 @app.route("/blocos", methods=["GET", "POST"])
 @login_required
 def blocos():
-    try:
-        if request.method == "POST":
-            resultado = post_bloco(
-                request.form.get("form_nome"),
-                request.form.get("form_id_galpao")
-            )
+    if request.method == "POST":
+        try:
+            rota_blocos = f"/api/cadastrar_blocos"
+            payload = {
+                "id_galpao":  request.form.get("form_id_galpao"),
+                "nome": request.form.get("form_nome")
+            }
+            resultado = api_post(rota_blocos, payload)
+            print(resultado)
+
 
             if verificar_cadastro(resultado):
                 return redirect(url_for("blocos"))
 
-        return render_template("blocos.html", **carregar_dados())
+            return render_template("blocos.html")
 
-    except requests.exceptions.RequestException:
-        flash("Erro ao carregar blocos.", "danger")
-        return render_template("blocos.html", **dados_vazios())
+        except requests.exceptions.RequestException as e:
+            print(e)
+            flash("Erro ao carregar blocos.", "danger")
+            return render_template("blocos.html")
+
+    rota_galpoes = f"/todos_galpoes"
+    rota_blocos = f"/todos_blocos"
+    dados_galpoes = api_get(rota_galpoes).json()
+    dados_blocos  =api_get(rota_blocos).json()
+    total_blocos = len(dados_blocos['Blocos'])
+    return render_template(
+        "blocos.html",
+        galpoes=dados_galpoes['Galpoes'],
+        blocos=dados_blocos['Blocos'],
+        total_blocos=total_blocos
+
+    )
 
 
 @app.route("/setores", methods=["GET", "POST"])
@@ -232,6 +365,7 @@ def setores():
                 request.form.get("form_nome"),
                 request.form.get("form_id_insumo"),
                 request.form.get("form_id_bloco"),
+                request.form.get("form_id_sensor"),
                 request.form.get("form_capacidade"),
                 request.form.get("form_quantidade_atual")
             )
@@ -278,7 +412,8 @@ def sensores():
     try:
         if request.method == "POST":
             resultado = post_sensor(
-                request.form.get("form_id_setor")
+                request.form.get("form_nome_sensor"),
+
             )
 
             if verificar_cadastro(resultado):
@@ -356,4 +491,4 @@ def alertas():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5007)
+    app.run(debug=True, host="0.0.0.0" , port=5007)

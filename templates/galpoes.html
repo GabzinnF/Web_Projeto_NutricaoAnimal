@@ -64,7 +64,6 @@
                 <th>ID</th>
                 <th>Nome</th>
                 <th>Descrição</th>
-                <th>Blocos</th>
                 <th>Status</th>
                 <th>Editar</th>
             </tr>
@@ -76,7 +75,6 @@
                 <td>{{ p.id }}</td>
                 <td>{{ p.nome }}</td>
                 <td>{{ p.descricao }}</td>
-                <td>{{ p.quantidade_blocos }}</td>
                 <td>{{ p.status }}</td>
 
                 <td>
@@ -108,8 +106,8 @@
 
                                         <label>Status</label>
                                         <select class="form-control mb-3" name="form_status">
-                                            <option value="Ativo" {% if p.status == 'Ativo' %}selected{% endif %}>Ativo</option>
-                                            <option value="Desativado" {% if p.status == 'Desativado' %}selected{% endif %}>Desativado</option>
+                                            <option value="Ativo" {% if p.status =='Ativo' %}selected{% endif %}>Ativo</option>
+                                            <option value="Desativado" {% if p.status =='Desativado' %}selected{% endif %}>Desativado</option>
                                         </select>
 
                                         <button class="btn btn-success">Salvar</button>

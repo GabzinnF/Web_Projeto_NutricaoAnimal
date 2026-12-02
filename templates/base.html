@@ -21,9 +21,9 @@
             <a href="{{ url_for('dashboard') }}" class="barra_de_navegaçao {% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
             <a href="{{ url_for('galpoes') }}" class="barra_de_navegaçao {% if request.endpoint == 'galpoes' %}active{% endif %}">Galpões</a>
             <a href="{{ url_for('blocos') }}" class="barra_de_navegaçao {% if request.endpoint == 'blocos' %}active{% endif %}">Blocos</a>
+            <a href="{{ url_for('insumos') }}" class="barra_de_navegaçao {% if request.endpoint == 'insumos' %}active{% endif %}">Insumos</a>
             <a href="{{ url_for('setores') }}" class="barra_de_navegaçao {% if request.endpoint == 'setores' %}active{% endif %}">Setores</a>
             <a href="{{ url_for('sensores') }}" class="barra_de_navegaçao {% if request.endpoint == 'sensores' %}active{% endif %}">Sensores</a>
-            <a href="{{ url_for('insumos') }}" class="barra_de_navegaçao {% if request.endpoint == 'insumos' %}active{% endif %}">Insumos</a>
             <a href="{{ url_for('leituras') }}" class="barra_de_navegaçao {% if request.endpoint == 'leituras' %}active{% endif %}">Leituras</a>
             <a href="{{ url_for('alertas') }}" class="barra_de_navegaçao {% if request.endpoint == 'alertas' %}active{% endif %}">Alertas</a>
         </nav>
@@ -45,7 +45,9 @@
         {% endfor %}
     {% endwith %}
 
-    {% block content %}{% endblock %}
+    {% block content %}
+
+    {% endblock %}
 
 </main>
 

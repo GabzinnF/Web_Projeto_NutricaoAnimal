@@ -1,4 +1,3 @@
-
 {% extends 'base.html' %}
 {% block content %}
 
@@ -29,13 +28,13 @@
 
                     <label>Tipo</label>
                     <input class="form-control mb-2" name="form_tipo" required>
+                    <div class="juntos">
+                        <label>Umidade mínima (%)</label>
+                        <input class="form-control mb-2" type="number" step="0.01" name="form_umidade_min" required>
 
-                    <label>Umidade mínima (%)</label>
-                    <input class="form-control mb-2" type="number" step="0.01" name="form_umidade_min" required>
-
-                    <label>Umidade máxima (%)</label>
-                    <input class="form-control mb-2" type="number" step="0.01" name="form_umidade_max" required>
-
+                        <label>Umidade máxima (%)</label>
+                        <input class="form-control mb-2" type="number" step="0.01" name="form_umidade_max" required>
+                    </div>
                     <label>Temperatura mínima</label>
                     <input class="form-control mb-2" type="number" step="0.01" name="form_temperatura_min" required>
 
@@ -68,34 +67,38 @@
     <table class="formato_tabela">
 
         <thead>
-            <tr>
-                <th>ID</th>
-                <th>Nome</th>
-                <th>Tipo</th>
-                <th>Quantidade</th>
-                <th>Unidade</th>
-                <th>Temperatura atual</th>
-                <th>Umidade atual</th>
-            </tr>
+        <tr>
+            <th>ID</th>
+            <th>Nome</th>
+            <th>Tipo</th>
+            <th>Quantidade</th>
+            <th>Unidade</th>
+            <th>Umidade Minima</th>
+            <th>Umidade Maxima</th>
+            <th>Temperatura Minima</th>
+            <th>Temperatura Maxima</th>
+        </tr>
         </thead>
 
         <tbody>
-            {% for insumo in insumos %}
-            <tr>
-                <td>{{ insumo.id_insumo }}</td>
-                <td>{{ insumo.nome }}</td>
-                <td>{{ insumo.tipo }}</td>
-                <td>{{ insumo.quantidade }}</td>
-                <td>{{ insumo.unidade_medida }}</td>
-                <td>{{ insumo.temperatura_atual }}</td>
-                <td>{{ insumo.umidade_atual }}</td>
-            </tr>
+        {% for insumo in insumos %}
+        <tr>
+            <td>{{ insumo.id_insumo }}</td>
+            <td>{{ insumo.nome }}</td>
+            <td>{{ insumo.tipo }}</td>
+            <td>{{ insumo.quantidade }}</td>
+            <td>{{ insumo.unidade_medida }}</td>
+            <td>{{ insumo.umidade_min }}</td>
+            <td>{{ insumo.umidade_max }}</td>
+            <td>{{ insumo.temperatura_min }}</td>
+            <td>{{ insumo.temperatura_max }}</td>
+        </tr>
 
-            {% else %}
-            <tr>
-                <td colspan="7">Nenhum insumo cadastrado.</td>
-            </tr>
-            {% endfor %}
+        {% else %}
+        <tr>
+            <td colspan="7">Nenhum insumo cadastrado.</td>
+        </tr>
+        {% endfor %}
         </tbody>
 
     </table>

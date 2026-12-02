@@ -12,6 +12,10 @@ body {
     min-height: 100vh;
 }
 
+.juntos {
+    display: flex;
+}
+
 .cabeça_do_base {
     width: 250px;
     min-height: 100vh;
@@ -266,3 +270,4 @@ body {
         display: block;
     }
 }
+

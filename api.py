@@ -1,7 +1,7 @@
 
 import requests
 
-API_URL = "http://10.135.232.33:5000"
+API_URL = 'http://10.135.232.21:5003'
 
 
 def consultar_api(endpoint):
