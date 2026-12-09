@@ -7,7 +7,7 @@
         <h2>Dashboard de Monitoramento</h2>
     </div>
 
-    <span>Olá Meu Rei e Magnata: {{ current_user.nome }}</span>
+    <span>Olá Meu Rei e Magnata: {{ current_user.nome if current_user else 'Usuário' }}</span>
 </div>
 
 <div class="formaçao_dos_cards">
@@ -63,7 +63,18 @@
         </thead>
 
         <tbody>
-
+            {% for leitura in ultimas_leituras %}
+            <tr>
+                <td>{{ leitura.id_sensor }}</td>
+                <td>{{ leitura.tipo_leitura }}</td>
+                <td>{{ leitura.valor_leitura }}</td>
+                <td>{{ leitura.data_hora }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4">Nenhuma leitura registrada ainda.</td>
+            </tr>
+            {% endfor %}
         </tbody>
     </table>
 </div>
@@ -83,7 +94,19 @@
         </thead>
 
         <tbody>
-
+            {% for alerta in ultimos_alertas %}
+            <tr>
+                <td>{{ alerta.id_alerta }}</td>
+                <td>{{ alerta.nome_setor }}</td>
+                <td>{{ alerta.valor_registrado }}</td>
+                <td>{{ alerta.tipo_leitura }}</td>
+                <td>{{ alerta.status_ }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5">Nenhum alerta registrado ainda.</td>
+            </tr>
+            {% endfor %}
         </tbody>
     </table>
 </div>

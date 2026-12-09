@@ -270,4 +270,12 @@ body {
         display: block;
     }
 }
+.modal-body .row {
+    row-gap: 12px;
+}
 
+.modal-body .form-label {
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 13px;
+}

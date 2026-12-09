@@ -1,4 +1,3 @@
-
 {% extends 'base.html' %}
 {% block content %}
 
@@ -26,7 +25,7 @@
                 <form action="{{ url_for('setores') }}" method="post">
 
                     <label>Nome do setor</label>
-                    <input class="form-control mb-3" name="form_nome_sensor" required>
+                    <input class="form-control mb-3" name="form_nome" required>
 
                     <label>Quantidade armazenada</label>
                     <input class="form-control mb-3"
@@ -36,7 +35,6 @@
                     <label>Insumo</label>
                     <select class="form-control mb-3" name="form_id_insumo" required>
                         <option value="">Selecione um insumo</option>
-
                         {% for insumo in insumos %}
                         <option value="{{ insumo.id_insumo }}">
                             {{ insumo.nome }} ({{ insumo.unidade_medida }})
@@ -47,18 +45,8 @@
                     <label>Bloco</label>
                     <select class="form-control mb-3" name="form_id_bloco" required>
                         <option value="">Selecione um bloco</option>
-
                         {% for bloco in blocos %}
                         <option value="{{ bloco.id_bloco }}">{{ bloco.nome }}</option>
-                        {% endfor %}
-                    </select>
-
-                    <label>Sensor</label>
-                    <select class="form-control mb-3" name="form_id_sensor" required>
-                        <option value="">Selecione um Sensor</option>
-
-                        {% for sensor in sensores %}
-                        <option value="{{ sensor.id_sensor }}">{{ sensor.nome }}</option>
                         {% endfor %}
                     </select>
 
@@ -98,7 +86,6 @@
                 <th>Nome</th>
                 <th>Insumo</th>
                 <th>Bloco</th>
-                <th>Sensor</th>
                 <th>Quantidade</th>
                 <th>Capacidade</th>
             </tr>
@@ -128,14 +115,6 @@
 
                 <td>{{ setor.quantidade_atual }}</td>
                 <td>{{ setor.capacidade }}</td>
-
-                <td>
-                    {% for sensor in setores %}
-                        {% if sensor.id_sensor == setor.id_sensor %}
-                            {{ sensor.nome }}
-                        {% endif %}
-                    {% endfor %}
-                </td>
             </tr>
 
             {% else %}
