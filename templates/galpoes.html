@@ -1,132 +1,97 @@
-
 {% extends 'base.html' %}
 {% block content %}
 
 <div class="area_cabeça">
     <div class="area_do_titulo">
-        <h2>Gerenciamento de Galpões</h2>
+        <h2>Galpões</h2>
+        <p>Gerencie os galpões e o status operacional de cada estrutura.</p>
     </div>
 
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#novoGalpao">
-        + Novo galpão
+        + Novo Galpão
     </button>
+</div>
+
+<div class="formaçao_dos_cards">
+    <div class="card">
+        <div class="card_titulo">Total de Galpões</div>
+        <div class="card_valor">{{ galpoes|length }}</div>
+    </div>
+
+    <div class="card">
+        <div class="card_titulo">Total de Blocos</div>
+        <div class="card_valor">{{ total_blocos }}</div>
+    </div>
 </div>
 
 <div class="modal fade" id="novoGalpao" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-
             <div class="modal-header">
-                <h5>Novo galpão</h5>
+                <h5>Cadastrar Galpão</h5>
                 <button class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-
             <div class="modal-body">
                 <form action="{{ url_for('galpoes') }}" method="post">
+                    <label class="form-label">Nome do Galpão</label>
+                    <input class="form-control mb-3" type="text" name="form_nome" required>
 
-                    <label>Nome</label>
-                    <input class="form-control mb-3" name="form_nome" required>
+                    <label class="form-label">Descrição</label>
+                    <input class="form-control mb-3" type="text" name="form_descricao" required>
 
-                    <label>Descrição</label>
-                    <input class="form-control mb-3" name="form_descricao" required>
-
-                    <label>Status</label>
+                    <label class="form-label">Status</label>
                     <select class="form-control mb-3" name="form_status">
-                        <option>Ativo</option>
-                        <option>Desativado</option>
+                        <option value="Ativo">Ativo</option>
+                        <option value="Desativado">Desativado</option>
                     </select>
 
-                    <button class="btn btn-success">Cadastrar</button>
+                    <button class="btn btn-success">Salvar Galpão</button>
                 </form>
             </div>
-
         </div>
-    </div>
-</div>
-
-<div class="formaçao_dos_cards">
-    <div class="card">
-        <div class="card_titulo">Total de galpões</div>
-        <div class="card_valor">{{ galpoes|length }}</div>
-    </div>
-
-    <div class="card">
-        <div class="card_titulo">Total de blocos</div>
-        <div class="card_valor">{{ total_blocos }}</div>
     </div>
 </div>
 
 <div class="tabela">
     <table class="formato_tabela">
-
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Nome</th>
+                <th>Galpão</th>
                 <th>Descrição</th>
                 <th>Status</th>
-                <th>Editar</th>
+                <th>Ação</th>
             </tr>
         </thead>
-
         <tbody>
-            {% for p in galpoes %}
+            {% for galpao in galpoes %}
             <tr>
-                <td>{{ p.id }}</td>
-                <td>{{ p.nome }}</td>
-                <td>{{ p.descricao }}</td>
-                <td>{{ p.status }}</td>
-
+                <td>#{{ galpao.id_galpao }}</td>
+                <td><strong>{{ galpao.nome }}</strong></td>
+                <td>{{ galpao.descricao }}</td>
                 <td>
-                    <button class="btn btn-warning btn-sm"
-                            data-bs-toggle="modal"
-                            data-bs-target="#editar{{ p.id }}">
-                        Editar
-                    </button>
-
-                    <div class="modal fade" id="editar{{ p.id }}" tabindex="-1">
-                        <div class="modal-dialog">
-                            <div class="modal-content">
-
-                                <div class="modal-header">
-                                    <h5>Editar status</h5>
-                                    <button class="btn-close" data-bs-dismiss="modal"></button>
-                                </div>
-
-                                <div class="modal-body">
-                                    <form action="{{ url_for('galpoes') }}" method="post">
-
-                                        <input type="hidden"
-                                               name="form_id_galpao_editar"
-                                               value="{{ p.id }}">
-
-                                        <label>Galpão</label>
-                                        <input class="form-control mb-3"
-                                               value="{{ p.nome }}" disabled>
-
-                                        <label>Status</label>
-                                        <select class="form-control mb-3" name="form_status">
-                                            <option value="Ativo" {% if p.status =='Ativo' %}selected{% endif %}>Ativo</option>
-                                            <option value="Desativado" {% if p.status =='Desativado' %}selected{% endif %}>Desativado</option>
-                                        </select>
-
-                                        <button class="btn btn-success">Salvar</button>
-                                    </form>
-                                </div>
-
-                            </div>
-                        </div>
-                    </div>
+                    {% if galpao.status == 'Ativo' %}
+                        <span class="sensor-ativo">Ativo</span>
+                    {% else %}
+                        <span class="sensor-inativo">Desativado</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <form action="{{ url_for('galpoes') }}" method="post" class="d-inline">
+                        <input type="hidden" name="form_id_galpao_editar" value="{{ galpao.id_galpao }}">
+                        <input type="hidden" name="form_status" value="{{ 'Desativado' if galpao.status == 'Ativo' else 'Ativo' }}">
+                        <button type="submit" class="btn btn-sm {% if galpao.status == 'Ativo' %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                            {{ 'Desativar' if galpao.status == 'Ativo' else 'Ativar' }}
+                        </button>
+                    </form>
                 </td>
             </tr>
-
             {% else %}
             <tr>
-                <td colspan="6">Nenhum galpão cadastrado.</td>
+                <td colspan="5">Nenhum galpão cadastrado.</td>
             </tr>
             {% endfor %}
         </tbody>
-
     </table>
 </div>
 

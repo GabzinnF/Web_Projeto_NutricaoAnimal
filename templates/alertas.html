@@ -4,19 +4,20 @@
 <div class="area_cabeça">
     <div class="area_do_titulo">
         <h2>Central de Segurança e Alertas</h2>
+        <p>Comparação das leituras com o limite máximo configurado para o insumo.</p>
     </div>
 </div>
 
 <div class="formaçao_dos_cards">
 
     <div class="card">
-        <div class="card_titulo">Alertas ativos</div>
+        <div class="card_titulo">Em Alerta (&gt;= Máx.)</div>
         <div class="card_valor alerta-ativo-valor">{{ total_ativos }}</div>
     </div>
 
     <div class="card">
-        <div class="card_titulo">Alertas resolvidos</div>
-        <div class="card_valor">{{ total_resolvidos }}</div>
+        <div class="card_titulo">Normal (&lt; Máx.)</div>
+        <div class="card_valor sensor-ativo">{{ total_resolvidos }}</div>
     </div>
 
 </div>
@@ -27,11 +28,10 @@
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Setor</th>
-                <th>Bloco</th>
-                <th>Galpão</th>
-                <th>Tipo</th>
-                <th>Valor</th>
+                <th>Localização (Galpão / Bloco / Setor)</th>
+                <th>Medição</th>
+                <th>Valor medido</th>
+                <th>Limite máximo</th>
                 <th>Status</th>
                 <th>Data</th>
             </tr>
@@ -40,19 +40,69 @@
         <tbody>
             {% for alerta in alertas|reverse %}
             <tr>
-                <td>{{ alerta.id_alerta }}</td>
-                <td>{{ alerta.nome_setor }}</td>
-                <td>{{ alerta.nome_bloco }}</td>
-                <td>{{ alerta.nome_galpao }}</td>
-                <td>{{ alerta.tipo_leitura }}</td>
-                <td>{{ alerta.valor_registrado }}</td>
-                <td>{{ alerta.status_ }}</td>
-                <td>{{ alerta.data_hora_inicio }}</td>
+                <td>#{{ alerta.id_alerta }}</td>
+                <td>
+                    <strong>{{ alerta.nome_galpao }}</strong> · {{ alerta.nome_bloco }} · {{ alerta.nome_setor }}
+                </td>
+                <td>
+                    {% if alerta.tipo_leitura == 'temperatura' %}
+                        Temperatura
+                    {% elif alerta.tipo_leitura == 'umidade' %}
+                        Umidade
+                    {% else %}
+                        {{ alerta.tipo_leitura }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if alerta.tipo_leitura == 'temperatura' %}
+                        <strong>{{ alerta.valor_registrado }} Graus</strong>
+                    {% elif alerta.tipo_leitura == 'umidade' %}
+                        <strong>{{ alerta.valor_registrado }}%</strong>
+                    {% else %}
+                        <strong>{{ alerta.valor_registrado }}</strong>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if alerta.limite_max is not none and alerta.limite_max != '' %}
+                        {% if alerta.tipo_leitura == 'temperatura' %}
+                            {{ alerta.limite_max }} Graus
+                        {% elif alerta.tipo_leitura == 'umidade' %}
+                            {{ alerta.limite_max }}%
+                        {% else %}
+                            {{ alerta.limite_max }}
+                        {% endif %}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if alerta.status_ == 'Alerta' %}
+                        <span class="sensor-inativo">⚠ ALERTA</span>
+                    {% else %}
+                        <span class="sensor-ativo">Normal</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if alerta.data_hora_inicio %}
+                        {% set data_str = alerta.data_hora_inicio|string %}
+                        {% if 'T' in data_str %}
+                            {% set partes_data = data_str.split('T')[0].split('-') %}
+                            {{ partes_data[2] }}/{{ partes_data[1] }}/{{ partes_data[0] }}
+                        {% elif '-' in data_str %}
+                            {% set partes_data = data_str.split(' ')[0].split('-') %}
+                            {{ partes_data[2] }}/{{ partes_data[1] }}/{{ partes_data[0] }}
+                        {% else %}
+                            {{ alerta.data_hora_inicio }}
+                        {% endif %}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
             </tr>
 
             {% else %}
             <tr>
-                <td colspan="8">Nenhum alerta registrado.</td>
+                <td colspan="7">Nenhum alerta registrado.</td>
             </tr>
             {% endfor %}
         </tbody>

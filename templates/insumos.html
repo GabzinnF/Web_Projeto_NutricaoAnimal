@@ -3,114 +3,117 @@
 
 <div class="area_cabeça">
     <div class="area_do_titulo">
-        <h2>Controle de Insumos</h2>
+        <h2>Insumos</h2>
+        <p>Controle de estoque e limites máximos de temperatura e umidade.</p>
     </div>
 
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#novoInsumo">
-        + Novo insumo
+        + Novo Insumo
     </button>
 </div>
 
 <div class="modal fade" id="novoInsumo" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
-
             <div class="modal-header">
-                <h5>Novo insumo</h5>
+                <h5>Cadastrar Insumo</h5>
                 <button class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-
             <div class="modal-body">
                 <form action="{{ url_for('insumos') }}" method="post">
-
-                    <label class="form-label">Nome</label>
-                    <input class="form-control mb-3" name="form_nome" required>
-
-                    <label class="form-label">Tipo</label>
-                    <input class="form-control mb-3" name="form_tipo" required>
-
-                    <div class="row g-3 mb-3">
-                        <div class="col-6">
-                            <label class="form-label">Umidade mínima (%)</label>
-                            <input class="form-control" type="number" step="0.01" name="form_umidade_min" required>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">Nome</label>
+                            <input class="form-control" type="text" name="form_nome" required>
                         </div>
-                        <div class="col-6">
-                            <label class="form-label">Umidade máxima (%)</label>
-                            <input class="form-control" type="number" step="0.01" name="form_umidade_max" required>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo</label>
+                            <input class="form-control" type="text" name="form_tipo" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Quantidade em Estoque</label>
+                            <input class="form-control" type="number" step="any" name="form_quantidade" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Unidade de Medida (ex: kg, sacas)</label>
+                            <input class="form-control" type="text" name="form_unidade_medida" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Temperatura Mínima (Graus)</label>
+                            <input class="form-control" type="number" step="any" name="form_temperatura_min" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Temperatura Máxima (Graus)</label>
+                            <input class="form-control" type="number" step="any" name="form_temperatura_max" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Umidade Mínima (%)</label>
+                            <input class="form-control" type="number" step="any" name="form_umidade_min" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Umidade Máxima (%)</label>
+                            <input class="form-control" type="number" step="any" name="form_umidade_max" required>
                         </div>
                     </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-6">
-                            <label class="form-label">Temperatura mínima</label>
-                            <input class="form-control" type="number" step="0.01" name="form_temperatura_min" required>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label">Temperatura máxima</label>
-                            <input class="form-control" type="number" step="0.01" name="form_temperatura_max" required>
-                        </div>
-                    </div>
-
-                    <label class="form-label">Quantidade total</label>
-                    <input class="form-control mb-3" type="number" step="0.01" min="0" name="form_quantidade" required>
-
-                    <label class="form-label">Unidade de medida</label>
-                    <select class="form-control mb-3" name="form_unidade_medida" required>
-                        <option value="">Selecione</option>
-                        <option>Toneladas</option>
-                        <option>Quilogramas</option>
-                        <option>Litros</option>
-                        <option>Sacos</option>
-                        <option>Unidades</option>
-                    </select>
-
-                    <button class="btn btn-success">Cadastrar insumo</button>
-
+                    <button class="btn btn-success mt-3">Salvar Insumo</button>
                 </form>
             </div>
-
         </div>
     </div>
 </div>
 
 <div class="tabela">
     <table class="formato_tabela">
-
         <thead>
-        <tr>
-            <th>ID</th>
-            <th>Nome</th>
-            <th>Tipo</th>
-            <th>Quantidade</th>
-            <th>Unidade</th>
-            <th>Umidade Minima</th>
-            <th>Umidade Maxima</th>
-            <th>Temperatura Minima</th>
-            <th>Temperatura Maxima</th>
-        </tr>
+            <tr>
+                <th>ID</th>
+                <th>Insumo</th>
+                <th>Estoque</th>
+                <th>Faixa de Temperatura</th>
+                <th>Faixa de Umidade</th>
+                <th>Status Estoque</th>
+            </tr>
         </thead>
-
         <tbody>
-        {% for insumo in insumos %}
-        <tr>
-            <td>{{ insumo.id_insumo }}</td>
-            <td>{{ insumo.nome }}</td>
-            <td>{{ insumo.tipo }}</td>
-            <td>{{ insumo.quantidade }}</td>
-            <td>{{ insumo.unidade_medida }}</td>
-            <td>{{ insumo.umidade_min }}</td>
-            <td>{{ insumo.umidade_max }}</td>
-            <td>{{ insumo.temperatura_min }}</td>
-            <td>{{ insumo.temperatura_max }}</td>
-        </tr>
-
-        {% else %}
-        <tr>
-            <td colspan="9">Nenhum insumo cadastrado.</td>
-        </tr>
-        {% endfor %}
+            {% for insumo in insumos %}
+            {% set qtd = (insumo.quantidade or 0)|float %}
+            <tr>
+                <td>#{{ insumo.id_insumo }}</td>
+                <td>
+                    <strong>{{ insumo.nome }}</strong>
+                    <span class="sub-info">{{ insumo.tipo }}</span>
+                </td>
+                <td>
+                    <strong>{{ insumo.quantidade }} {{ insumo.unidade_medida }}</strong>
+                </td>
+                <td>
+                    {{ insumo.temperatura_min }} Graus até <strong>{{ insumo.temperatura_max }} Graus</strong>
+                </td>
+                <td>
+                    {{ insumo.umidade_min }}% até <strong>{{ insumo.umidade_max }}%</strong>
+                </td>
+                <td>
+                    {% if qtd > 0 %}
+                        <span class="sensor-ativo">Disponível</span>
+                    {% else %}
+                        <span class="sensor-inativo">Sem estoque</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6">Nenhum insumo cadastrado.</td>
+            </tr>
+            {% endfor %}
         </tbody>
-
     </table>
 </div>
 

@@ -3,46 +3,28 @@
 
 <div class="area_cabeça">
     <div class="area_do_titulo">
-        <h2>Gerenciamento de Setores</h2>
-        <p>Controle dos setores e suas capacidades.</p>
+        <h2>Setores</h2>
+        <p>Alocação de insumos, capacidades e vínculo com sensores.</p>
     </div>
 
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#novoSetor">
-        + Cadastrar setor
+        + Novo Setor
     </button>
 </div>
 
 <div class="modal fade" id="novoSetor" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-
             <div class="modal-header">
-                <h5>Novo setor</h5>
+                <h5>Cadastrar Setor</h5>
                 <button class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-
             <div class="modal-body">
                 <form action="{{ url_for('setores') }}" method="post">
+                    <label class="form-label">Nome do Setor</label>
+                    <input class="form-control mb-3" type="text" name="form_nome" required>
 
-                    <label>Nome do setor</label>
-                    <input class="form-control mb-3" name="form_nome" required>
-
-                    <label>Quantidade armazenada</label>
-                    <input class="form-control mb-3"
-                           type="number" step="0.01" min="0"
-                           name="form_quantidade_atual" value="0" required>
-
-                    <label>Insumo</label>
-                    <select class="form-control mb-3" name="form_id_insumo" required>
-                        <option value="">Selecione um insumo</option>
-                        {% for insumo in insumos %}
-                        <option value="{{ insumo.id_insumo }}">
-                            {{ insumo.nome }} ({{ insumo.unidade_medida }})
-                        </option>
-                        {% endfor %}
-                    </select>
-
-                    <label>Bloco</label>
+                    <label class="form-label">Bloco</label>
                     <select class="form-control mb-3" name="form_id_bloco" required>
                         <option value="">Selecione um bloco</option>
                         {% for bloco in blocos %}
@@ -50,80 +32,76 @@
                         {% endfor %}
                     </select>
 
-                    <label>Capacidade</label>
-                    <input class="form-control mb-3"
-                           type="number" step="0.01" min="0.01"
-                           name="form_capacidade" required>
+                    <label class="form-label">Insumo</label>
+                    <select class="form-control mb-3" name="form_id_insumo" required>
+                        <option value="">Selecione um insumo</option>
+                        {% for insumo in insumos %}
+                        <option value="{{ insumo.id_insumo }}">{{ insumo.nome }} ({{ insumo.unidade_medida }})</option>
+                        {% endfor %}
+                    </select>
 
-                    <button class="btn btn-success">Cadastrar setor</button>
+                    <label class="form-label">Capacidade Máxima</label>
+                    <input class="form-control mb-3" type="number" step="any" name="form_capacidade" required>
+
+                    <label class="form-label">Quantidade Atual</label>
+                    <input class="form-control mb-3" type="number" step="any" name="form_quantidade_atual" value="0">
+
+                    <button class="btn btn-success">Salvar Setor</button>
                 </form>
             </div>
-
         </div>
     </div>
 </div>
 
-<div class="formaçao_dos_cards">
-
-    <div class="card">
-        <div class="card_titulo">Total de setores</div>
-        <div class="card_valor">{{ setores|length }}</div>
-    </div>
-
-    <div class="card">
-        <div class="card_titulo">Blocos cadastrados</div>
-        <div class="card_valor">{{ blocos|length }}</div>
-    </div>
-
-</div>
-
 <div class="tabela">
     <table class="formato_tabela">
-
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Nome</th>
-                <th>Insumo</th>
+                <th>Setor</th>
                 <th>Bloco</th>
-                <th>Quantidade</th>
-                <th>Capacidade</th>
+                <th>Insumo</th>
+                <th>Ocupação / Capacidade</th>
+                <th>Status do Setor</th>
             </tr>
         </thead>
-
         <tbody>
             {% for setor in setores %}
+            {% set ns = namespace(nome_bloco='Não encontrado', nome_insumo='Não encontrado', unidade='') %}
+            {% for bloco in blocos %}
+                {% if bloco.id_bloco == setor.id_bloco %}
+                    {% set ns.nome_bloco = bloco.nome %}
+                {% endif %}
+            {% endfor %}
+            {% for insumo in insumos %}
+                {% if insumo.id_insumo == setor.id_insumo %}
+                    {% set ns.nome_insumo = insumo.nome %}
+                    {% set ns.unidade = insumo.unidade_medida %}
+                {% endif %}
+            {% endfor %}
+            {% set qtd_setor = (setor.quantidade_atual or 0)|float %}
             <tr>
-                <td>{{ setor.id_setor }}</td>
-                <td>{{ setor.nome }}</td>
-
+                <td>#{{ setor.id_setor }}</td>
+                <td><strong>{{ setor.nome }}</strong></td>
+                <td>{{ ns.nome_bloco }}</td>
+                <td>{{ ns.nome_insumo }}</td>
                 <td>
-                    {% for insumo in insumos %}
-                        {% if insumo.id_insumo == setor.id_insumo %}
-                            {{ insumo.nome }}
-                        {% endif %}
-                    {% endfor %}
+                    <strong>{{ setor.quantidade_atual }}</strong> / {{ setor.capacidade }} {{ ns.unidade }}
                 </td>
-
                 <td>
-                    {% for bloco in blocos %}
-                        {% if bloco.id_bloco == setor.id_bloco %}
-                            {{ bloco.nome }}
-                        {% endif %}
-                    {% endfor %}
+                    {% if qtd_setor > 0 %}
+                        <span class="sensor-ativo">Ocupado</span>
+                    {% else %}
+                        <span class="badge-aviso">Vazio</span>
+                    {% endif %}
                 </td>
-
-                <td>{{ setor.quantidade_atual }}</td>
-                <td>{{ setor.capacidade }}</td>
             </tr>
-
             {% else %}
             <tr>
                 <td colspan="6">Nenhum setor cadastrado.</td>
             </tr>
             {% endfor %}
         </tbody>
-
     </table>
 </div>
 

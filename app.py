@@ -1,4 +1,5 @@
 from functools import wraps
+import random
 from flask import Flask, flash, g, redirect, render_template, request, session, url_for
 import jwt
 import requests
@@ -22,47 +23,47 @@ app = Flask(__name__)
 app.config["SECRET_KEY"] = "leite_ia"
 
 
+def sortear_valor():
+    # Sorteia temperatura ou umidade entre 1 e 80 quando não é digitado
+    return random.randint(1, 80)
+
+
 @app.before_request
 def carregar_usuario_logado():
-    """Executa antes de cada requisição, lê o JWT da sessão e salva em g.current_user."""
     token = session.get("access_token")
+    g.current_user = None
     if token:
         try:
             payload = jwt.decode(token, options={"verify_signature": False})
             g.current_user = {
-                "email": payload.get("email"),
-                "nome": payload.get("nome"),
                 "id": payload.get("sub"),
+                "nome": payload.get("nome"),
+                "email": payload.get("email"),
             }
-        except Exception as e:
-            print(f"Erro ao decodificar token: {e}")
+        except Exception:
             g.current_user = None
-    else:
-        g.current_user = None
 
 
 @app.context_processor
-def injetar_current_user():
-    return dict(current_user=g.current_user)
+def injetar_usuario():
+    return {"current_user": g.current_user}
 
 
-def login_required(f):
-    @wraps(f)
-    def verificar_login(*args, **kwargs):
+def login_required(funcao):
+    @wraps(funcao)
+    def wrapper(*args, **kwargs):
         if not session.get("access_token"):
             flash("Faça login para acessar.", "warning")
             return redirect(url_for("login"))
-        return f(*args, **kwargs)
+        return funcao(*args, **kwargs)
 
-    return verificar_login
+    return wrapper
 
 
 def pegar_lista(dados, chave):
     if isinstance(dados, dict):
         return dados.get(chave, [])
-    if isinstance(dados, list):
-        return dados
-    return []
+    return dados if isinstance(dados, list) else []
 
 
 def dados_vazios():
@@ -92,16 +93,26 @@ def carregar_dados():
         return dados_vazios()
 
 
-def mostrar_resposta_api(resultado_tuple, msg_padrao_sucesso="Operação realizada!"):
-    """Trata o retorno (dados_json, status_code) vindo de enviar_api."""
-    dados, status = resultado_tuple
-    if not isinstance(dados, dict):
-        dados = {}
+def mostrar_resposta(resultado, msg_sucesso="Operação realizada!"):
+    dados, status = resultado
+    dados = dados if isinstance(dados, dict) else {}
     if status in [200, 201]:
-        flash(dados.get("msg", msg_padrao_sucesso), "success")
+        flash(dados.get("msg", msg_sucesso), "success")
         return True
-    flash(dados.get("msg", "Não foi possível concluir a operação."), "danger")
+    flash(dados.get("msg", "Erro na operação."), "danger")
     return False
+
+
+def enviar_json_api(endpoint, payload, msg_sucesso):
+    resp = api_post(endpoint, payload)
+    if resp is None:
+        flash("Não foi possível conectar na API.", "danger")
+        return False
+    try:
+        corpo = resp.json()
+    except ValueError:
+        corpo = {}
+    return mostrar_resposta((corpo, resp.status_code), msg_sucesso)
 
 
 @app.route("/")
@@ -117,34 +128,32 @@ def login():
         return render_template("login.html")
 
     email = request.form.get("form_email", "").strip()
-    password = request.form.get("form_senha", "")
-
-    if not email or not password:
-        flash("Preencha todos os campos.", "danger")
+    senha = request.form.get("form_senha", "")
+    if not email or not senha:
+        flash("Preencha e-mail e senha.", "danger")
         return render_template("login.html")
 
-    response = api_post("/api/login", {"email": email, "senha": password})
-    if response is None:
-        flash("Não foi possível conectar na API. Verifique se ela está rodando.", "danger")
+    resp = api_post("/api/login", {"email": email, "senha": senha})
+    if resp is None:
+        flash("Não foi possível conectar na API.", "danger")
         return render_template("login.html")
 
     try:
-        data = response.json()
+        data = resp.json()
     except ValueError:
         data = {}
 
-    if response.status_code == 200:
+    if resp.status_code == 200:
         session["access_token"] = data.get("access_token")
         flash("Login realizado com sucesso!", "success")
         return redirect(url_for("dashboard"))
 
-    flash(data.get("msg", "Credenciais inválidas."), "danger")
+    flash(data.get("msg", "E-mail ou senha inválidos."), "danger")
     return render_template("login.html")
 
 
 @app.route("/logout")
 def logout():
-    """Remove o token da sessão do usuário e desloga."""
     session.clear()
     return redirect(url_for("login"))
 
@@ -162,8 +171,7 @@ def cadastrar():
     }
 
     try:
-        resultado = cadastrar_usuario(dados)
-        if mostrar_resposta_api(resultado, "Cadastro realizado com sucesso!"):
+        if mostrar_resposta(cadastrar_usuario(dados), "Cadastro realizado!"):
             return redirect(url_for("login"))
     except requests.exceptions.RequestException:
         flash("Erro ao conectar com a API.", "danger")
@@ -174,70 +182,40 @@ def cadastrar():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    try:
-        dados = carregar_dados()
-
-        # Ordena do mais recente para o mais antigo para pegar os últimos itens
-        ultimas_leituras = list(reversed(dados["leituras"]))[:5]
-        ultimos_alertas = list(reversed(dados["alertas"]))[:5]
-
-        return render_template(
-            "dashboard.html",
-            total_galpoes=len(dados["galpoes"]),
-            total_blocos=len(dados["blocos"]),
-            total_setores=len(dados["setores"]),
-            total_insumos=len(dados["insumos"]),
-            total_sensores=len(dados["sensores"]),
-            total_alertas=len(dados["alertas"]),
-            total_leituras=len(dados["leituras"]),
-            ultimas_leituras=ultimas_leituras,
-            ultimos_alertas=ultimos_alertas,
-        )
-    except requests.exceptions.RequestException as e:
-        flash("Não foi possível atualizar os dados.", "danger")
-        print(e)
-        return render_template(
-            "dashboard.html",
-            total_galpoes=0,
-            total_blocos=0,
-            total_setores=0,
-            total_insumos=0,
-            total_sensores=0,
-            total_alertas=0,
-            total_leituras=0,
-            ultimas_leituras=[],
-            ultimos_alertas=[],
-        )
+    dados = carregar_dados()
+    return render_template(
+        "dashboard.html",
+        total_galpoes=len(dados["galpoes"]),
+        total_blocos=len(dados["blocos"]),
+        total_setores=len(dados["setores"]),
+        total_insumos=len(dados["insumos"]),
+        total_sensores=len(dados["sensores"]),
+        total_alertas=len(dados["alertas"]),
+        total_leituras=len(dados["leituras"]),
+        ultimas_leituras=list(reversed(dados["leituras"]))[:5],
+        ultimos_alertas=list(reversed(dados["alertas"]))[:5],
+    )
 
 
 @app.route("/galpoes", methods=["GET", "POST"])
 @login_required
 def galpoes():
     if request.method == "POST":
-        try:
-            id_editar = request.form.get("form_id_galpao_editar", "").strip()
-            status = request.form.get("form_status", "Ativo").strip()
+        id_editar = request.form.get("form_id_galpao_editar", "").strip()
+        status = request.form.get("form_status", "Ativo").strip()
 
+        try:
             if id_editar:
-                resultado = put_galpao(id_editar, status)
-                if mostrar_resposta_api(resultado, "Galpão atualizado!"):
+                if mostrar_resposta(put_galpao(id_editar, status), "Galpão atualizado!"):
                     return redirect(url_for("galpoes"))
             else:
-                nome = request.form.get("form_nome", "").strip()
-                descricao = request.form.get("form_descricao", "").strip()
-                resp = api_post(
-                    "/api/cadastrar_galpoes",
-                    {"nome": nome, "descricao": descricao, "status": status},
-                )
-                if resp is None:
-                    flash("Erro ao conectar com a API.", "danger")
-                else:
-                    try:
-                        corpo = resp.json()
-                    except ValueError:
-                        corpo = {}
-                    if mostrar_resposta_api((corpo, resp.status_code), "Galpão cadastrado!"):
-                        return redirect(url_for("galpoes"))
+                payload = {
+                    "nome": request.form.get("form_nome", "").strip(),
+                    "descricao": request.form.get("form_descricao", "").strip(),
+                    "status": status,
+                }
+                if enviar_json_api("/api/cadastrar_galpoes", payload, "Galpão cadastrado!"):
+                    return redirect(url_for("galpoes"))
         except requests.exceptions.RequestException:
             flash("Erro ao salvar galpão.", "danger")
 
@@ -253,24 +231,14 @@ def galpoes():
 @login_required
 def blocos():
     if request.method == "POST":
+        payload = {
+            "id_galpao": request.form.get("form_id_galpao", "").strip(),
+            "nome": request.form.get("form_nome", "").strip(),
+        }
         try:
-            nome = request.form.get("form_nome", "").strip()
-            id_galpao = request.form.get("form_id_galpao", "").strip()
-            resp = api_post(
-                "/api/cadastrar_blocos",
-                {"id_galpao": id_galpao, "nome": nome},
-            )
-            if resp is None:
-                flash("Erro ao conectar com a API.", "danger")
-            else:
-                try:
-                    corpo = resp.json()
-                except ValueError:
-                    corpo = {}
-                if mostrar_resposta_api((corpo, resp.status_code), "Bloco cadastrado!"):
-                    return redirect(url_for("blocos"))
-        except requests.exceptions.RequestException as e:
-            print(e)
+            if enviar_json_api("/api/cadastrar_blocos", payload, "Bloco cadastrado!"):
+                return redirect(url_for("blocos"))
+        except requests.exceptions.RequestException:
             flash("Erro ao cadastrar bloco.", "danger")
 
     dados = carregar_dados()
@@ -285,15 +253,13 @@ def blocos():
 @app.route("/setores", methods=["GET", "POST"])
 @login_required
 def setores():
-    try:
-        if request.method == "POST":
-            nome_setor = (
-                request.form.get("form_nome")
-                or request.form.get("form_nome_setor")
-                or request.form.get("form_nome_sensor")
-                or ""
-            ).strip()
-
+    if request.method == "POST":
+        nome_setor = (
+            request.form.get("form_nome")
+            or request.form.get("form_nome_setor")
+            or ""
+        ).strip()
+        try:
             resultado = post_setor(
                 nome_setor,
                 request.form.get("form_id_insumo"),
@@ -301,22 +267,19 @@ def setores():
                 request.form.get("form_capacidade"),
                 request.form.get("form_quantidade_atual", 0),
             )
-
-            if mostrar_resposta_api(resultado, "Setor cadastrado!"):
+            if mostrar_resposta(resultado, "Setor cadastrado!"):
                 return redirect(url_for("setores"))
+        except requests.exceptions.RequestException:
+            flash("Erro ao cadastrar setor.", "danger")
 
-        return render_template("setores.html", **carregar_dados())
-
-    except requests.exceptions.RequestException:
-        flash("Erro ao carregar setores.", "danger")
-        return render_template("setores.html", **dados_vazios())
+    return render_template("setores.html", **carregar_dados())
 
 
 @app.route("/insumos", methods=["GET", "POST"])
 @login_required
 def insumos():
-    try:
-        if request.method == "POST":
+    if request.method == "POST":
+        try:
             resultado = post_insumo(
                 request.form.get("form_nome"),
                 request.form.get("form_tipo"),
@@ -327,86 +290,76 @@ def insumos():
                 request.form.get("form_quantidade"),
                 request.form.get("form_unidade_medida"),
             )
-
-            if mostrar_resposta_api(resultado, "Insumo cadastrado!"):
+            if mostrar_resposta(resultado, "Insumo cadastrado!"):
                 return redirect(url_for("insumos"))
+        except requests.exceptions.RequestException:
+            flash("Erro ao cadastrar insumo.", "danger")
 
-        return render_template("insumos.html", **carregar_dados())
-
-    except requests.exceptions.RequestException:
-        flash("Erro ao carregar insumos.", "danger")
-        return render_template("insumos.html", **dados_vazios())
+    return render_template("insumos.html", **carregar_dados())
 
 
 @app.route("/sensores", methods=["GET", "POST"])
 @login_required
 def sensores():
-    try:
-        if request.method == "POST":
-            id_setor = request.form.get("form_id_setor") or request.form.get("form_nome_sensor")
-            resultado = post_sensor(id_setor)
-
-            if mostrar_resposta_api(resultado, "Sensor vinculado com sucesso!"):
+    if request.method == "POST":
+        id_setor = request.form.get("form_id_setor")
+        try:
+            if mostrar_resposta(post_sensor(id_setor), "Sensor vinculado!"):
                 return redirect(url_for("sensores"))
+        except requests.exceptions.RequestException:
+            flash("Erro ao cadastrar sensor.", "danger")
 
-        dados = carregar_dados()
+    dados = carregar_dados()
+    setores_por_id = {
+        str(s.get("id_setor") or s.get("id")): s for s in dados["setores"]
+    }
+    for sensor in dados["sensores"]:
+        setor = setores_por_id.get(str(sensor.get("id_setor")))
+        qtd = float((setor or {}).get("quantidade_atual") or 0)
+        sensor["status_sensor"] = "Ativo" if qtd > 0 else "Inativo"
 
-        setores_por_id = {
-            str(s.get("id_setor") or s.get("id")): s for s in dados["setores"]
-        }
-
-        for sensor in dados["sensores"]:
-            setor = setores_por_id.get(str(sensor.get("id_setor")))
-            quantidade = float((setor or {}).get("quantidade_atual") or 0)
-            sensor["status_sensor"] = "Ativo" if quantidade > 0 else "Inativo"
-
-        return render_template("sensores.html", **dados)
-
-    except requests.exceptions.RequestException:
-        flash("Erro ao carregar sensores.", "danger")
-        return render_template("sensores.html", **dados_vazios())
+    return render_template("sensores.html", **dados)
 
 
-@app.route("/leituras")
+@app.route("/leituras", methods=["GET", "POST"])
 @login_required
 def leituras():
-    try:
-        return render_template("leituras.html", **carregar_dados())
-    except requests.exceptions.RequestException:
-        flash("Erro ao carregar leituras.", "danger")
-        return render_template("leituras.html", **dados_vazios())
+    if request.method == "POST":
+        id_sensor = request.form.get("form_id_sensor", "").strip()
+        temp_digitada = request.form.get("form_temperatura", "").strip()
+        umid_digitada = request.form.get("form_umidade", "").strip()
+
+        temperatura = float(temp_digitada) if temp_digitada else float(sortear_valor())
+        umidade = float(umid_digitada) if umid_digitada else float(sortear_valor())
+
+        payload = {
+            "id_sensor": id_sensor,
+            "valor_leitura_temperatura": temperatura,
+            "valor_leitura_umidade": umidade,
+        }
+        msg = f"Leitura registrada! Temp: {temperatura} Graus | Umidade: {umidade}%"
+        try:
+            if enviar_json_api("/api/cadastrar_leituras", payload, msg):
+                return redirect(url_for("leituras"))
+        except requests.exceptions.RequestException:
+            flash("Erro ao registrar leitura.", "danger")
+
+    return render_template("leituras.html", **carregar_dados())
 
 
 @app.route("/alertas")
 @login_required
 def alertas():
-    try:
-        dados = carregar_dados()
+    dados = carregar_dados()
+    total_alerta = sum(1 for a in dados["alertas"] if a.get("status_") == "Alerta")
+    total_normal = sum(1 for a in dados["alertas"] if a.get("status_") == "Normal")
 
-        ativos = [
-            a for a in dados["alertas"]
-            if a.get("status_") != "RESOLVIDO"
-        ]
-
-        resolvidos = [
-            a for a in dados["alertas"]
-            if a.get("status_") == "RESOLVIDO"
-        ]
-
-        return render_template(
-            "alertas.html",
-            total_ativos=len(ativos),
-            total_resolvidos=len(resolvidos),
-            **dados,
-        )
-    except requests.exceptions.RequestException:
-        flash("Erro ao carregar alertas.", "danger")
-        return render_template(
-            "alertas.html",
-            **dados_vazios(),
-            total_ativos=0,
-            total_resolvidos=0,
-        )
+    return render_template(
+        "alertas.html",
+        total_ativos=total_alerta,
+        total_resolvidos=total_normal,
+        **dados,
+    )
 
 
 if __name__ == "__main__":

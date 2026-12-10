@@ -1,4 +1,3 @@
-
 * {
     margin: 0;
     padding: 0;
@@ -7,8 +6,8 @@
 }
 
 body {
-    background: #f7f8fa;
-    color: #20252b;
+    background-color: #f4f6f5;
+    color: #22272b;
     min-height: 100vh;
 }
 
@@ -16,129 +15,154 @@ body {
     display: flex;
 }
 
+/* Menu lateral */
 .cabeça_do_base {
-    width: 250px;
+    width: 245px;
     min-height: 100vh;
-    background: white;
-    border-right: 1px solid #e1e4e8;
+    background-color: #ffffff;
+    border-right: 1px solid #dfe5e1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 24px 16px;
+    padding: 20px 14px;
     position: fixed;
     left: 0;
     top: 0;
 }
 
 .logo-area {
-    margin-bottom: 30px;
+    margin-bottom: 24px;
+    padding: 0 6px;
 }
 
 .logo-area h1,
 .boas-vindas h1 {
-    font-size: 22px;
-    color: #168a42;
-    font-weight: 800;
+    font-size: 21px;
+    color: #198754;
+    font-weight: 700;
 }
 
 .logo-area p,
 .boas-vindas p {
-    font-size: 12px;
-    color: #555;
+    font-size: 11px;
+    color: #6c757d;
     text-transform: uppercase;
     font-weight: 600;
+    margin-top: 2px;
 }
 
 .barra_dos_links {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
 }
 
 .barra_de_navegaçao {
     display: block;
-    padding: 11px 14px;
-    color: #30363d;
+    padding: 9px 12px;
+    color: #343a40;
     text-decoration: none;
     font-size: 14px;
-    border-radius: 7px;
+    border-radius: 6px;
 }
 
 .barra_de_navegaçao:hover {
-    background: #edf7f0;
+    background-color: #eef5f0;
+    color: #198754;
 }
 
 .barra_de_navegaçao.active {
-    background: #168a42;
-    color: white;
+    background-color: #198754;
+    color: #ffffff;
+    font-weight: 600;
 }
 
 .barra_parte_configuraçao {
-    border-top: 1px solid #e1e4e8;
-    padding-top: 15px;
+    border-top: 1px solid #e5eae7;
+    padding-top: 12px;
 }
 
 .sair {
     color: #c62828;
+    font-weight: 600;
 }
 
+.sair:hover {
+    background-color: #fbeaea;
+    color: #a61b1b;
+}
+
+/* Conteúdo principal */
 .fechamento {
-    margin-left: 250px;
-    padding: 30px;
-    width: calc(100% - 250px);
+    margin-left: 245px;
+    padding: 26px;
+    width: calc(100% - 245px);
 }
 
 .area_cabeça {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 15px;
-    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
 }
 
 .area_do_titulo h2 {
-    font-size: 25px;
+    font-size: 23px;
     font-weight: 700;
+    color: #1f2428;
 }
 
 .area_do_titulo p {
-    color: #737b84;
-    margin-top: 5px;
+    color: #6c757d;
+    font-size: 13.5px;
+    margin-top: 3px;
 }
 
+/* Cards */
 .formaçao_dos_cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 18px;
-    margin-bottom: 25px;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
 }
 
 .card {
-    background: white;
-    padding: 20px;
-    border: 1px solid #e1e4e8;
-    border-radius: 9px;
+    background-color: #ffffff;
+    padding: 16px;
+    border: 1px solid #dfe5e1;
+    border-radius: 8px;
 }
 
 .card_titulo {
-    font-size: 12px;
+    font-size: 11.5px;
     text-transform: uppercase;
-    color: #68717b;
+    color: #6c757d;
     font-weight: 700;
 }
 
 .card_valor {
-    font-size: 27px;
+    font-size: 25px;
     font-weight: 700;
-    margin-top: 7px;
+    color: #1f2428;
+    margin-top: 6px;
+}
+
+/* Tabelas */
+h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #22272b;
+    margin-bottom: 10px;
 }
 
 .tabela {
-    background: white;
-    border: 1px solid #e1e4e8;
-    border-radius: 9px;
+    background-color: #ffffff;
+    border: 1px solid #dfe5e1;
+    border-radius: 8px;
     overflow-x: auto;
-    margin-bottom: 25px;
+    margin-bottom: 20px;
 }
 
 .formato_tabela {
@@ -149,133 +173,184 @@ body {
 }
 
 .formato_tabela th {
-    background: #f1f4f2;
-    color: #30363d;
-    padding: 14px;
-    white-space: nowrap;
+    background-color: #f8f9fa;
+    color: #343a40;
+    font-weight: 600;
+    padding: 11px 14px;
+    border-bottom: 1px solid #dfe5e1;
 }
 
 .formato_tabela td {
-    padding: 14px;
-    border-top: 1px solid #e8ebee;
-    color: #505861;
+    padding: 11px 14px;
+    border-top: 1px solid #edf0ee;
+    color: #3c4248;
 }
 
+.formato_tabela tbody tr:hover {
+    background-color: #fafcfb;
+}
+
+/* Login e cadastro */
 .corpo_do_home {
     display: flex;
     justify-content: center;
     align-items: center;
     min-height: 100vh;
     padding: 20px;
-    background: #f3f7f4;
+    background-color: #f4f6f5;
 }
 
 .corpo_de_entrada {
-    background: white;
-    padding: 35px;
-    border: 1px solid #e1e4e8;
-    border-radius: 12px;
-    box-shadow: 0 4px 18px rgba(0,0,0,.07);
+    background-color: #ffffff;
+    padding: 30px 26px;
+    border: 1px solid #dfe5e1;
+    border-radius: 10px;
     width: 100%;
-    max-width: 460px;
+    max-width: 430px;
     text-align: center;
 }
 
 .boas-vindas {
-    margin-bottom: 25px;
+    margin-bottom: 20px;
 }
 
 .boas-vindas h1 {
-    font-size: 28px;
+    font-size: 25px;
 }
 
 .boas-vindas .subtexto {
     display: block;
-    margin-top: 7px;
-    color: #737b84;
+    margin-top: 6px;
+    color: #6c757d;
     font-size: 13px;
 }
 
 .campo-grupo {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-bottom: 15px;
+    gap: 5px;
+    margin-bottom: 14px;
     text-align: left;
 }
 
 .campo-grupo label {
     font-size: 13px;
     font-weight: 600;
+    color: #343a40;
 }
 
 .campo-grupo input {
     width: 100%;
-    padding: 11px;
-    border: 1px solid #ccd2d8;
+    padding: 9px 12px;
+    border: 1px solid #ced4da;
     border-radius: 6px;
+    font-size: 14px;
+}
+
+.campo-grupo input:focus {
+    outline: none;
+    border-color: #198754;
 }
 
 .btn-verde {
     display: inline-block;
     width: 100%;
-    padding: 12px;
-    background: #168a42;
-    color: white;
+    padding: 10px 14px;
+    background-color: #198754;
+    color: #ffffff;
     border: 0;
-    border-radius: 7px;
-    font-weight: 700;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 14px;
     text-decoration: none;
     cursor: pointer;
 }
 
 .btn-verde:hover {
-    background: #116b32;
-    color: white;
+    background-color: #157347;
+    color: #ffffff;
 }
 
 .link-botao {
-    margin-top: 15px;
+    margin-top: 12px;
 }
 
+/* Status simples */
 .sensor-ativo {
-    color: #168a42;
-    font-weight: 700;
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 12px;
+    background-color: #e6f4ea;
+    color: #198754;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .sensor-inativo {
-    color: #d93636;
-    font-weight: 700;
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 12px;
+    background-color: #fce8e6;
+    color: #c62828;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.badge-neutro {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 12px;
+    background-color: #eef1f3;
+    color: #495057;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.badge-aviso {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 12px;
+    background-color: #fff4db;
+    color: #946200;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .alerta-ativo-valor {
-    color: #d93636;
+    color: #c62828;
+}
+
+.sub-info {
+    display: block;
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.modal-body .row {
+    row-gap: 10px;
+}
+
+.modal-body .form-label {
+    margin-bottom: 4px;
+    font-weight: 600;
+    font-size: 13px;
 }
 
 @media (max-width: 800px) {
-
     .cabeça_do_base {
         position: static;
         width: 100%;
         min-height: auto;
+        border-bottom: 1px solid #dfe5e1;
     }
 
     .fechamento {
         margin-left: 0;
         width: 100%;
-        padding: 18px;
+        padding: 16px;
     }
 
     body {
         display: block;
     }
-}
-.modal-body .row {
-    row-gap: 12px;
-}
-
-.modal-body .form-label {
-    margin-bottom: 6px;
-    font-weight: 600;
-    font-size: 13px;
 }

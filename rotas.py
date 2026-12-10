@@ -5,7 +5,7 @@ import requests
 
 load_dotenv()
 
-API_BASE_URL = os.getenv("API_BASE_URL", "http://10.135.232.17:5000").rstrip("/")
+API_BASE_URL = os.getenv("API_BASE_URL", "http://192.168.0.19:5000").rstrip("/")
 
 
 def get_headers():

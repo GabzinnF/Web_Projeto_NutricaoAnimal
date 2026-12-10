@@ -1,10 +1,48 @@
-
 {% extends 'base.html' %}
 {% block content %}
 
 <div class="area_cabeça">
     <div class="area_do_titulo">
         <h2>Leituras dos Sensores</h2>
+        <p>Valores simulados de 1 a 80 para temperatura e umidade.</p>
+    </div>
+
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#novaLeitura">
+        + Simular leitura (1 a 80)
+    </button>
+</div>
+
+<div class="modal fade" id="novaLeitura" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5>Simular temperatura e umidade</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <form action="{{ url_for('leituras') }}" method="post">
+
+                    <label class="form-label">Sensor</label>
+                    <select class="form-control mb-3" name="form_id_sensor" required>
+                        <option value="">Selecione um sensor</option>
+                        {% for sensor in sensores %}
+                        <option value="{{ sensor.id_sensor }}">Sensor #{{ sensor.id_sensor }} (Setor {{ sensor.id_setor }})</option>
+                        {% endfor %}
+                    </select>
+
+                    <label class="form-label">Temperatura em Graus (deixe em branco para sortear de 1 a 80)</label>
+                    <input class="form-control mb-3" type="number" step="1" min="1" max="80" name="form_temperatura" placeholder="Aleatório (1 a 80) Graus">
+
+                    <label class="form-label">Umidade em % (deixe em branco para sortear de 1 a 80)</label>
+                    <input class="form-control mb-3" type="number" step="1" min="1" max="80" name="form_umidade" placeholder="Aleatório (1 a 80) %">
+
+                    <button class="btn btn-success">Simular leitura</button>
+                </form>
+            </div>
+
+        </div>
     </div>
 </div>
 
@@ -16,33 +54,68 @@
                 <th>ID</th>
                 <th>Sensor</th>
                 <th>Setor</th>
-                <th>Tipo</th>
-                <th>Valor</th>
-                <th>Data e hora</th>
+                <th>Medição</th>
+                <th>Valor registrado</th>
+                <th>Data</th>
             </tr>
         </thead>
 
         <tbody>
             {% for leitura in leituras|reverse %}
             <tr>
-                <td>{{ leitura.id_leitura }}</td>
-                <td>{{ leitura.id_sensor }}</td>
+                <td>#{{ leitura.id_leitura }}</td>
+                <td>Sensor #{{ leitura.id_sensor }}</td>
 
                 <td>
+                    {% set nome_setor = namespace(valor='Não informado') %}
                     {% for sensor in sensores %}
                         {% if sensor.id_sensor == leitura.id_sensor %}
                             {% for setor in setores %}
                                 {% if setor.id_setor == sensor.id_setor %}
-                                    {{ setor.nome }}
+                                    {% set nome_setor.valor = setor.nome %}
                                 {% endif %}
                             {% endfor %}
                         {% endif %}
                     {% endfor %}
+                    {{ nome_setor.valor }}
                 </td>
 
-                <td>{{ leitura.tipo_leitura }}</td>
-                <td>{{ leitura.valor_leitura }}</td>
-                <td>{{ leitura.data_hora }}</td>
+                <td>
+                    {% if leitura.tipo_leitura == 'temperatura' %}
+                        Temperatura
+                    {% elif leitura.tipo_leitura == 'umidade' %}
+                        Umidade
+                    {% else %}
+                        {{ leitura.tipo_leitura }}
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if leitura.tipo_leitura == 'temperatura' %}
+                        <strong>{{ leitura.valor_leitura }} Graus</strong>
+                    {% elif leitura.tipo_leitura == 'umidade' %}
+                        <strong>{{ leitura.valor_leitura }}%</strong>
+                    {% else %}
+                        <strong>{{ leitura.valor_leitura }}</strong>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if leitura.data_hora %}
+                        {% set data_str = leitura.data_hora|string %}
+                        {% if 'T' in data_str %}
+                            {% set partes_data = data_str.split('T')[0].split('-') %}
+                            {{ partes_data[2] }}/{{ partes_data[1] }}/{{ partes_data[0] }}
+                        {% elif '-' in data_str %}
+                            {% set partes_data = data_str.split(' ')[0].split('-') %}
+                            {{ partes_data[2] }}/{{ partes_data[1] }}/{{ partes_data[0] }}
+                        {% else %}
+                            {{ leitura.data_hora }}
+                        {% endif %}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
             </tr>
 
             {% else %}

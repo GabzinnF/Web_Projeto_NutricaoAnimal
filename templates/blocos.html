@@ -1,89 +1,95 @@
-
 {% extends 'base.html' %}
 {% block content %}
 
 <div class="area_cabeça">
     <div class="area_do_titulo">
-        <h2>Gerenciamento de Blocos</h2>
+        <h2>Blocos</h2>
+        <p>Divisões internas vinculadas a cada galpão.</p>
     </div>
 
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#novoBloco">
-        + Cadastrar bloco
+        + Novo Bloco
     </button>
+</div>
+
+<div class="formaçao_dos_cards">
+    <div class="card">
+        <div class="card_titulo">Total de Blocos</div>
+        <div class="card_valor">{{ total_blocos }}</div>
+    </div>
+
+    <div class="card">
+        <div class="card_titulo">Galpões Cadastrados</div>
+        <div class="card_valor">{{ galpoes|length }}</div>
+    </div>
 </div>
 
 <div class="modal fade" id="novoBloco" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-
             <div class="modal-header">
-                <h5>Novo bloco</h5>
+                <h5>Cadastrar Bloco</h5>
                 <button class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-
             <div class="modal-body">
                 <form action="{{ url_for('blocos') }}" method="post">
-
-                    <label>Nome</label>
-                    <input class="form-control mb-3" name="form_nome" required>
-
-                    <label>Galpão</label>
+                    <label class="form-label">Galpão</label>
                     <select class="form-control mb-3" name="form_id_galpao" required>
                         <option value="">Selecione um galpão</option>
-
                         {% for galpao in galpoes %}
-                        <option value="{{ galpao.id }}">{{ galpao.nome }}</option>
+                        <option value="{{ galpao.id_galpao }}">{{ galpao.nome }}</option>
                         {% endfor %}
                     </select>
 
-                    <button class="btn btn-success">Cadastrar</button>
+                    <label class="form-label">Nome do Bloco</label>
+                    <input class="form-control mb-3" type="text" name="form_nome" required>
+
+                    <button class="btn btn-success">Salvar Bloco</button>
                 </form>
             </div>
-
         </div>
-    </div>
-</div>
-
-<div class="formaçao_dos_cards">
-    <div class="card">
-        <div class="card_titulo">Total de blocos</div>
-        <div class="card_valor">{{ total_blocos }}</div>
     </div>
 </div>
 
 <div class="tabela">
     <table class="formato_tabela">
-
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Nome do bloco</th>
+                <th>Bloco</th>
                 <th>Galpão</th>
+                <th>Situação do Galpão</th>
             </tr>
         </thead>
-
         <tbody>
             {% for bloco in blocos %}
+            {% set ns = namespace(nome_galpao='Não encontrado', status_galpao='-') %}
+            {% for galpao in galpoes %}
+                {% if galpao.id_galpao == bloco.id_galpao %}
+                    {% set ns.nome_galpao = galpao.nome %}
+                    {% set ns.status_galpao = galpao.status %}
+                {% endif %}
+            {% endfor %}
             <tr>
-                <td>{{ bloco.id_bloco }}</td>
-                <td>{{ bloco.nome }}</td>
-
+                <td>#{{ bloco.id_bloco }}</td>
+                <td><strong>{{ bloco.nome }}</strong></td>
+                <td>{{ ns.nome_galpao }}</td>
                 <td>
-                    {% for galpao in galpoes %}
-                        {% if galpao.id == bloco.id_galpao %}
-                            {{ galpao.nome }}
-                        {% endif %}
-                    {% endfor %}
+                    {% if ns.status_galpao == 'Ativo' %}
+                        <span class="sensor-ativo">Galpão Ativo</span>
+                    {% elif ns.status_galpao == 'Desativado' %}
+                        <span class="sensor-inativo">Galpão Desativado</span>
+                    {% else %}
+                        <span class="badge-neutro">{{ ns.status_galpao }}</span>
+                    {% endif %}
                 </td>
             </tr>
-
             {% else %}
             <tr>
-                <td colspan="3">Nenhum bloco cadastrado.</td>
+                <td colspan="4">Nenhum bloco cadastrado.</td>
             </tr>
             {% endfor %}
         </tbody>
-
     </table>
 </div>
 
